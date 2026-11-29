@@ -337,3 +337,46 @@ test('product list pagination: page, limit, total, hasMore', async () => {
   const capped = (await api('GET', '/products?limit=999')).body;
   assert.equal(capped.meta.limit, 100);
 });
+
+test('hisab: add dues, see settlements, record payment, delete, validation', async () => {
+  const [N, P, J] = ['નારણભાઈ', 'વલ્લભભાઈ', 'જયદીપ'];
+  assert.equal((await api('GET', '/hisab', undefined, { auth: false })).status, 401);
+
+  const empty = (await api('GET', '/hisab')).body.data;
+  assert.deepEqual(empty.people, [N, P, J]);
+  assert.deepEqual(empty.settlements, []);
+
+  await api('POST', '/hisab/entries', { from: N, to: J, amount: 300, note: 'દૂધ' });
+  await api('POST', '/hisab/entries', { from: J, to: P, amount: 400 });
+  const r = await api('POST', '/hisab/entries', { from: P, to: N, amount: 200 });
+  assert.equal(r.status, 201);
+  const s = r.body.data;
+  assert.equal(s.entries.length, 3);
+  assert.equal(s.entries[2].note, 'દૂધ'); // newest first
+  assert.deepEqual(
+    s.settlements.map((x) => `${x.from}<${x.to}:${x.amount}`).sort(),
+    [`${J}<${P}:200`, `${N}<${J}:100`].sort()
+  );
+
+  // J pays N the 100: recorded as "N received 100 from J".
+  const pay = await api('POST', '/hisab/entries', { kind: 'payment', from: N, to: J, amount: 100 });
+  assert.deepEqual(pay.body.data.settlements, [{ from: J, to: P, amount: 200 }]);
+
+  const bad = await api('POST', '/hisab/entries', { from: N, to: N, amount: 0 });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.error.fields.to && bad.body.error.fields.amount);
+  assert.equal((await api('POST', '/hisab/entries', { from: 'કોઈ', to: J, amount: 5 })).status, 400);
+
+  const payId = pay.body.data.entries[0]._id;
+  // Soft delete needs a valid name for who is deleting.
+  assert.equal((await api('DELETE', `/hisab/entries/${payId}`, {})).status, 400);
+  const del = await api('DELETE', `/hisab/entries/${payId}`, { deletedBy: P });
+  assert.equal(del.status, 200);
+  assert.equal(del.body.data.settlements.length, 2); // the payment no longer counts
+  const shown = del.body.data.entries.find((e) => e._id === payId);
+  assert.equal(shown.deletedBy, P); // still listed, marked deleted
+  assert.ok(shown.deletedAt);
+  assert.equal(del.body.data.entries.length, 4);
+  assert.equal((await api('DELETE', `/hisab/entries/${payId}`, { deletedBy: J })).status, 409);
+  assert.equal((await api('DELETE', '/hisab/entries/64b000000000000000000000', { deletedBy: J })).status, 404);
+});

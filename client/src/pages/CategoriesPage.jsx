@@ -176,7 +176,7 @@ export default function CategoriesPage() {
         <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
           {categories.map((c) => (
             <li key={c._id} className={`flex items-center gap-3 px-4 py-3 ${c.isActive ? '' : 'bg-surface-2/60'}`}>
-              <Link to={`/products?category=${c._id}`} className="min-w-0 flex-1">
+              <Link to={`/?category=${c._id}`} className="min-w-0 flex-1">
                 <p className={`text-[16px] font-semibold ${c.isActive ? '' : 'text-muted'}`}>
                   {c.nameGujarati}
                   {!c.isActive && (

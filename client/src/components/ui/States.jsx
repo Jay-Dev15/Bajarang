@@ -1,18 +1,7 @@
-import { Loader2, WifiOff, RefreshCw } from 'lucide-react';
+import { WifiOff, RefreshCw } from 'lucide-react';
 import Button from './Button';
 
-export function Spinner({ className = 'size-6' }) {
-  return <Loader2 className={`${className} animate-spin text-brand`} aria-label="લોડ થઈ રહ્યું છે" />;
-}
-
-export function PageLoader({ label = 'ભાવ યાદી લોડ થઈ રહી છે…' }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-20 text-muted">
-      <Spinner className="size-8" />
-      <p className="text-[15px]">{label}</p>
-    </div>
-  );
-}
+// Loading states use the skeletons in ./Skeleton.jsx.
 
 export function EmptyState({ icon: Icon, title, message, action }) {
   return (
@@ -43,20 +32,5 @@ export function ErrorState({ message, onRetry }) {
         )
       }
     />
-  );
-}
-
-export function StatusBadge({ available, size = 'md' }) {
-  const pad = size === 'sm' ? 'px-2 py-0.5 text-[12px]' : 'px-2.5 py-0.5 text-[13px]';
-  return available ? (
-    <span className={`inline-flex items-center gap-1.5 rounded-full bg-ok-soft font-semibold text-ok ${pad}`}>
-      <span className="size-1.5 rounded-full bg-current" />
-      સ્ટોકમાં છે
-    </span>
-  ) : (
-    <span className={`inline-flex items-center gap-1.5 rounded-full bg-danger-soft font-semibold text-danger ${pad}`}>
-      <span className="size-1.5 rounded-full bg-current" />
-      સ્ટોક નથી
-    </span>
   );
 }

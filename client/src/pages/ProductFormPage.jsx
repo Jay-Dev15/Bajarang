@@ -151,7 +151,7 @@ export default function ProductFormPage() {
   // Active categories, plus the product's current one even if it was deactivated.
   const categoryOptions = categories.filter((c) => c.isActive || c._id === form.categoryId);
 
-  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/products'));
+  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/'));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -212,7 +212,7 @@ export default function ProductFormPage() {
   if (loadState === 'loading') {
     return (
       <>
-        <PageHeader title={title} back="/products" />
+        <PageHeader title={title} back="/" />
         <FormSkeleton />
       </>
     );
@@ -220,7 +220,7 @@ export default function ProductFormPage() {
   if (loadState === 'error') {
     return (
       <>
-        <PageHeader title={title} back="/products" />
+        <PageHeader title={title} back="/" />
         <ErrorState message={loadError?.message} onRetry={() => window.location.reload()} />
       </>
     );
@@ -231,7 +231,7 @@ export default function ProductFormPage() {
       <PageHeader
         title={title}
         subtitle={original ? `છેલ્લે અપડેટ: ${formatDateTime(original.updatedAt)}${original.lastUpdatedBy ? ` · ${original.lastUpdatedBy}` : ''}` : undefined}
-        back="/products"
+        back="/"
         actions={
           isEdit && (
             <Button

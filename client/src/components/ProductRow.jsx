@@ -3,42 +3,45 @@ import { Link } from 'react-router-dom';
 import { Pencil, PackageCheck, PackageX } from 'lucide-react';
 import Button from './ui/Button';
 import { formatPrice, hasPrice } from '../utils/format';
-import { PRICE_FIELDS, WEIGHT_PRICES } from '../utils/constants';
+import { PIECE_PRICE, WEIGHT_PRICES } from '../utils/constants';
 import { applyWeightAutofill } from '../utils/priceAutofill';
+
+// Card order: biggest weight first (1 કિલો, 500, 250, 100 ગ્રામ), the piece price last.
+const CARD_ORDER = [...WEIGHT_PRICES].reverse().concat(PIECE_PRICE);
 
 /** The prices this product uses and has not hidden (e.g. just "1 કિલો", or just "1 નંગ"). */
 const visibleFields = (product) => {
   const hidden = product.hiddenPrices || [];
-  return PRICE_FIELDS.filter(({ key }) => hasPrice(product[key]) && !hidden.includes(key));
+  return CARD_ORDER.filter(({ key }) => hasPrice(product[key]) && !hidden.includes(key));
 };
 
+// Every price sits in one row (up to 5 boxes).
+const columnCount = (items) => items.length;
 const gridStyle = (cols) => ({ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` });
-// Up to 4 prices sit in one row; a 5th (the piece price) gets its own row.
-const cellStyle = (i, cols) => (i === 4 ? { gridColumn: `span ${cols}` } : undefined);
+// Smaller numbers when the row gets crowded, so 5 prices still fit on a phone.
+const priceSize = (cols) => (cols <= 3 ? 'text-[21px]' : cols === 4 ? 'text-[18px]' : 'text-[16px]');
 
 /** Tap any price to edit the prices right in the card. */
 function PriceGrid({ product, out, onEdit }) {
   const items = visibleFields(product);
   if (items.length === 0) {
-    return <p className="mt-3 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-muted">ભાવ લખેલો નથી</p>;
+    return <p className="mt-1.5 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-muted">ભાવ લખેલો નથી</p>;
   }
-  const cols = Math.min(items.length, 4);
-  const big = cols <= 3;
+  const cols = columnCount(items);
   return (
-    <div className="mt-3 grid gap-px overflow-hidden rounded-xl border border-line bg-line" style={gridStyle(cols)}>
-      {items.map(({ key, label }, i) => (
+    <div className="mt-1.5 grid gap-px overflow-hidden rounded-xl border border-line bg-line" style={gridStyle(cols)}>
+      {items.map(({ key, label }) => (
         <button
           key={key}
           type="button"
           onClick={() => onEdit?.(key)}
           disabled={!onEdit}
           aria-label={`${product.nameGujarati} ${label}: ${formatPrice(product[key])}, ભાવ બદલો`}
-          className="bg-surface px-1.5 py-2 text-center transition-colors enabled:hover:bg-surface-2"
-          style={cellStyle(i, cols)}
+          className="bg-surface px-1 py-2 text-center transition-colors enabled:hover:bg-surface-2"
         >
-          <span className="block text-[12px] font-medium text-muted">{label}</span>
+          <span className="block truncate text-[12px] font-medium text-muted">{label}</span>
           <span
-            className={`num mt-0.5 block font-bold leading-tight ${big ? 'text-[21px]' : 'text-[18px]'} ${
+            className={`num mt-0.5 block font-bold leading-tight ${priceSize(cols)} ${
               out ? 'text-muted line-through decoration-1' : 'text-ink'
             }`}
           >
@@ -65,7 +68,7 @@ function PriceEditor({ product, focusKey, onSave, onCancel }) {
   );
   const [manualOrder, setManualOrder] = useState([]);
   const [saving, setSaving] = useState(false);
-  const cols = Math.min(items.length, 4);
+  const cols = columnCount(items);
 
   const change = (key, raw) => {
     const value = raw.replace(/[^\d.]/g, '');
@@ -85,10 +88,10 @@ function PriceEditor({ product, focusKey, onSave, onCancel }) {
   };
 
   return (
-    <form onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onCancel()} className="mt-3">
+    <form onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onCancel()} className="mt-1.5">
       <div className="grid gap-px overflow-hidden rounded-xl border border-focus bg-line" style={gridStyle(cols)}>
-        {items.map(({ key, label }, i) => (
-          <label key={key} className="bg-surface px-1.5 py-1.5 text-center" style={cellStyle(i, cols)}>
+        {items.map(({ key, label }) => (
+          <label key={key} className="bg-surface px-1 py-1.5 text-center">
             <span className="block text-[12px] font-medium text-muted">{label}</span>
             <span className="mt-0.5 flex items-center justify-center rounded-lg border border-line-strong px-1.5 focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/30">
               <span className="text-[14px] text-muted">₹</span>
@@ -126,7 +129,7 @@ export default function ProductRow({ product, onToggle, toggling, editingKey, on
   const StockIcon = out ? PackageCheck : PackageX;
 
   return (
-    <article className={`px-4 py-3.5 ${out ? 'bg-surface-2/60' : ''}`}>
+    <article className={`px-4 py-3 ${out ? 'bg-surface-2/60' : ''}`}>
       <div className="flex items-center gap-2">
         <h3 className={`flex min-w-0 flex-1 items-center gap-2 text-[18px] font-semibold leading-snug ${out ? 'text-muted' : 'text-ink'}`}>
           <span
@@ -146,7 +149,7 @@ export default function ProductRow({ product, onToggle, toggling, editingKey, on
             disabled={toggling}
             aria-label={out ? `${product.nameGujarati}: સ્ટોકમાં કરો` : `${product.nameGujarati}: સ્ટોક બહાર કરો`}
             title={out ? 'સ્ટોકમાં કરો' : 'સ્ટોક બહાર કરો'}
-            className={`flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-2 disabled:opacity-50 ${
+            className={`-my-1.5 flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-2 disabled:opacity-50 ${
               out ? 'text-ok' : 'text-danger'
             }`}
           >
@@ -157,7 +160,7 @@ export default function ProductRow({ product, onToggle, toggling, editingKey, on
           to={`/products/${product._id}/edit`}
           aria-label={`${product.nameGujarati}: ફેરફાર કરો`}
           title="ફેરફાર કરો"
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+          className="-my-1.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
         >
           <Pencil className="size-[17px]" />
         </Link>
@@ -170,7 +173,7 @@ export default function ProductRow({ product, onToggle, toggling, editingKey, on
       )}
 
       {hasPrice(product.purchasePricePerKg) && (
-        <p className="mt-2 truncate text-[13px] leading-snug text-muted">
+        <p className="mt-1.5 truncate text-[13px] leading-snug text-muted">
           ખરીદ <span className="num font-semibold text-ink">{formatPrice(product.purchasePricePerKg)}</span>/કિલો
         </p>
       )}

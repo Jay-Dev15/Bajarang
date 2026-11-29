@@ -27,7 +27,7 @@ export const findAllCategories = () =>
 // GET /api/categories  -> categories with productCount, sorted by Gujarati name
 export async function listCategories(_req, res) {
   const [categories, counts] = await Promise.all([
-    Category.find().collation({ locale: 'gu' }).sort({ nameGujarati: 1 }).lean(),
+    findAllCategories(),
     Product.aggregate([{ $group: { _id: '$categoryId', count: { $sum: 1 } } }]),
   ]);
   const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
