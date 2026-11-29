@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Check, X, Pencil, Plus, MapPin, Share2, Trash2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import Button from '../components/ui/Button';
@@ -9,44 +9,16 @@ import { RowsSkeleton, ChipsSkeleton } from '../components/ui/Skeleton';
 import { purchaseApi } from '../services/api';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
-import { cache } from '../utils/cache';
+import { useLiveData } from '../hooks/useLiveData';
+import { chipClass, keepInView } from '../components/ui/chips';
 
-const REFRESH_MS = 30_000;
 const collator = new Intl.Collator('gu', { sensitivity: 'base' });
 
-/** Loads the shared purchase list and keeps it fresh (open, return to app, every 30s). */
+const EMPTY_LIST = { sources: [], items: [] };
+
+/** The shared purchase list: saved copy first, kept fresh (see useLiveData). */
 function usePurchaseList() {
-  // Show the copy saved on this device straight away; the fresh one follows.
-  const [saved] = useState(() => cache.get('purchase'));
-  const [data, setData] = useState(() => saved?.data || { sources: [], items: [] });
-  const [status, setStatus] = useState(saved ? 'ready' : 'loading');
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (status === 'ready') cache.set('purchase', data);
-  }, [data, status]);
-
-  const refresh = useCallback(async () => {
-    try {
-      setData(await purchaseApi.list());
-      setStatus('ready');
-      setError(null);
-    } catch (err) {
-      setError(err);
-      setStatus((s) => (s === 'ready' ? s : 'error'));
-    }
-  }, []);
-
-  useEffect(() => {
-    refresh();
-    const onVisible = () => document.visibilityState === 'visible' && refresh();
-    document.addEventListener('visibilitychange', onVisible);
-    const t = setInterval(onVisible, REFRESH_MS);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible);
-      clearInterval(t);
-    };
-  }, [refresh]);
+  const { data, setData, status, error, refresh } = useLiveData('purchase', purchaseApi.list, EMPTY_LIST);
 
   const putItem = useCallback(
     (item) => setData((d) => ({ ...d, items: d.items.some((i) => i._id === item._id) ? d.items.map((i) => (i._id === item._id ? item : i)) : [...d.items, item] })),
@@ -133,13 +105,6 @@ function ItemRow({ item, onSetNeeded, onEdit, editing, onSave, onDelete, onCance
 }
 
 function SourceTabs({ groups, selectedId, onSelect }) {
-  // Scroll the tab row sideways (never the page) so the selected tab is visible.
-  const keepInView = (el) => {
-    const row = el?.parentElement;
-    if (!row) return;
-    const left = el.offsetLeft - row.offsetLeft;
-    if (left < row.scrollLeft || left + el.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = left - 16;
-  };
   return (
     <div role="tablist" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {groups.map(({ source, needed }) => {
@@ -152,9 +117,7 @@ function SourceTabs({ groups, selectedId, onSelect }) {
             aria-selected={active}
             ref={active ? keepInView : undefined}
             onClick={() => onSelect(source._id)}
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border px-3.5 text-[14px] font-medium transition-colors ${
-              active ? 'border-brand bg-brand text-on-brand' : 'border-line-strong bg-surface text-ink hover:bg-surface-2'
-            }`}
+            className={chipClass(active)}
           >
             {source.name}
             {needed.length > 0 && <span className={`num text-[12px] ${active ? 'opacity-85' : 'text-ok'}`}>{needed.length}</span>}

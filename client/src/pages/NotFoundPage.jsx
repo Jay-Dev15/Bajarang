@@ -8,7 +8,7 @@ export default function NotFoundPage() {
       icon={MapPinOff}
       title="આ પેજ મળ્યું નથી"
       message="લિંક ખોટી હોઈ શકે છે."
-      action={<Button to="/">મુખ્ય પેજ પર જાઓ</Button>}
+      action={<Button to="/">ભાવ યાદી પર જાઓ</Button>}
     />
   );
 }

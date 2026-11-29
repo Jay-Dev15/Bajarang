@@ -100,7 +100,7 @@ async function send(method, path, body) {
       fields: err.fields,
     });
   }
-  return { data: payload.data, meta: payload.meta };
+  return payload.data;
 }
 
 // Reads are retried once on a network blip, timeout or server error (a cold
@@ -117,19 +117,7 @@ async function sendWithRetry(method, path, body) {
   }
 }
 
-async function request(method, path, body) {
-  return (await sendWithRetry(method, path, body)).data;
-}
-
-/** Same as request, but also returns the response meta (used for pagination). */
-async function requestPage(path) {
-  return sendWithRetry('GET', path);
-}
-
-const qs = (params = {}) => {
-  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null);
-  return entries.length ? `?${new URLSearchParams(entries)}` : '';
-};
+const request = sendWithRetry;
 
 export const authApi = {
   login: (pin) => request('POST', '/auth/login', { pin }),
@@ -142,16 +130,12 @@ export const bootstrapApi = {
 };
 
 export const productApi = {
-  list: (params) => request('GET', `/products${qs(params)}`),
-  /** One page: resolves to { data, meta: { page, limit, total, hasMore } }. */
-  page: (params) => requestPage(`/products${qs(params)}`),
   get: (id) => request('GET', `/products/${id}`),
   create: (data) => request('POST', '/products', data),
   update: (id, data) => request('PUT', `/products/${id}`, data),
   remove: (id) => request('DELETE', `/products/${id}`),
   setAvailability: (id, isAvailable, updatedBy) =>
     request('PATCH', `/products/${id}/availability`, { isAvailable, updatedBy }),
-  history: (id) => request('GET', `/products/${id}/history`),
 };
 
 export const purchaseApi = {
@@ -164,8 +148,15 @@ export const purchaseApi = {
   deleteItem: (id) => request('DELETE', `/purchase/items/${id}`),
 };
 
+/** Family hisab. Every call resolves to the full state: { people, settlements, balances, entries, totalEntries }. */
+export const hisabApi = {
+  get: () => request('GET', '/hisab'),
+  addEntry: (data) => request('POST', '/hisab/entries', data),
+  /** Soft delete: the entry stays listed, marked with who deleted it, and stops counting. */
+  deleteEntry: (id, deletedBy) => request('DELETE', `/hisab/entries/${id}`, { deletedBy }),
+};
+
 export const categoryApi = {
-  list: () => request('GET', '/categories'),
   create: (data) => request('POST', '/categories', data),
   update: (id, data) => request('PUT', `/categories/${id}`, data),
   setStatus: (id, isActive) => request('PATCH', `/categories/${id}/status`, { isActive }),

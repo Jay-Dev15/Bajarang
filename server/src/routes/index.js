@@ -3,6 +3,7 @@ import * as products from '../controllers/productController.js';
 import * as categories from '../controllers/categoryController.js';
 import * as purchase from '../controllers/purchaseController.js';
 import { getBootstrap } from '../controllers/bootstrapController.js';
+import * as hisab from '../controllers/hisabController.js';
 import { makeAuthController } from '../controllers/authController.js';
 import { requireAuth, loginRateLimit } from '../middleware/auth.js';
 
@@ -43,6 +44,11 @@ export function buildRouter(config) {
   router.put('/purchase/items/:id', purchase.updateItem);
   router.patch('/purchase/items/:id/needed', purchase.setNeeded);
   router.delete('/purchase/items/:id', purchase.deleteItem);
+
+  // Family hisab between the three family members.
+  router.get('/hisab', hisab.getHisab);
+  router.post('/hisab/entries', hisab.createEntry);
+  router.delete('/hisab/entries/:id', hisab.deleteEntry);
 
   return router;
 }
